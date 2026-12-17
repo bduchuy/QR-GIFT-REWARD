@@ -1,0 +1,3 @@
+import {NextRequest,NextResponse} from "next/server";
+import {configured,serverSupabase} from "@/lib/supabase";
+export async function GET(req:NextRequest){const token=req.nextUrl.searchParams.get("token")||"";if(!/^[0-9a-f-]{36}$/i.test(token))return NextResponse.json({error:"Mã QR không hợp lệ."},{status:400});if(!configured())return NextResponse.json({error:"Hệ thống chưa sẵn sàng."},{status:503});const {data,error}=await serverSupabase().rpc("get_customer_by_token",{p_token:token});if(error||!data)return NextResponse.json({error:"Không tìm thấy đăng ký tương ứng."},{status:404});return NextResponse.json({customer:data});}
