@@ -1,0 +1,4 @@
+import {NextRequest,NextResponse} from "next/server";
+import {serverSupabase,configured} from "@/lib/supabase";
+async function authorized(req:NextRequest){const h=req.headers.get("authorization")||"";const token=h.startsWith("Bearer ")?h.slice(7):"";if(!token||!configured())return false;const {data,error}=await serverSupabase().auth.getUser(token);return !error&&!!data.user;}
+export async function GET(req:NextRequest){if(!await authorized(req))return NextResponse.json({error:"Bạn chưa được cấp quyền."},{status:401});const {data,error}=await serverSupabase().from("customers").select("id,name,phone,created_at,redeemed,redeemed_at,qr_token,gifts(name)").order("created_at",{ascending:false});if(error)return NextResponse.json({error:"Không tải được dữ liệu."},{status:500});return NextResponse.json({customers:data});}
