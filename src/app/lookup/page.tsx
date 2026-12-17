@@ -36,7 +36,7 @@ export default function LookupPage() {
           <ArrowLeft size={16} /> Trang chủ
         </Link>
         <section className="surface mt-6 p-6 sm:p-9">
-          <Logo className="mb-6 h-9 w-auto" />
+          <Logo className="mx-auto mb-6 block h-9 w-auto" />
           <p className="eyebrow">Tra cứu mã QR</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">Tìm lại mã QR của bạn</h1>
           <p className="mt-2 text-sm leading-6 text-muted">
