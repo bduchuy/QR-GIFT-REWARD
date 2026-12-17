@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { Logo } from "@/components/Logo";
 import { ArrowLeft, CheckCircle2, Gift, RefreshCw } from "lucide-react";
 
 type GiftItem = { id: string; name: string; description: string; remaining: number };
@@ -71,16 +72,14 @@ export default function RegisterPage() {
   return (
     <main className="min-h-screen px-4 py-8">
       <div className="mx-auto max-w-xl">
-        <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-gray-500">
+        <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-muted">
           <ArrowLeft size={16} /> Trang chủ
         </Link>
         <section className="surface mt-6 p-6 sm:p-9">
-          <div className="mb-6 grid h-12 w-12 place-items-center rounded-2xl bg-red-50 text-[#d92735]">
-            <Gift size={25} />
-          </div>
-          <p className="text-xs font-bold uppercase tracking-widest text-[#d92735]">Đăng ký tham gia</p>
-          <h1 className="mt-2 text-3xl font-black">Chọn món quà của bạn</h1>
-          <p className="mt-2 text-sm leading-6 text-gray-500">Điền thông tin và chọn một phần quà yêu thích.</p>
+          <Logo className="mb-6 h-9 w-auto" />
+          <p className="eyebrow">Đăng ký tham gia</p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight">Chọn món quà của bạn</h1>
+          <p className="mt-2 text-sm leading-6 text-muted">Điền thông tin và chọn một phần quà yêu thích.</p>
 
           <form onSubmit={submit} className="mt-8 space-y-5">
             <label className="block text-sm font-bold">
@@ -97,23 +96,23 @@ export default function RegisterPage() {
             <fieldset>
               <legend className="mb-3 text-sm font-bold">Chọn một phần quà</legend>
               {loading ? (
-                <p className="text-sm text-gray-500">Đang tải danh sách quà...</p>
+                <p className="text-sm text-muted">Đang tải danh sách quà...</p>
               ) : gifts.length > 0 ? (
                 <div className="grid gap-3 sm:grid-cols-2">
                   {gifts.map((gift) => (
                     <label key={gift.id}
                       className={"cursor-pointer rounded-2xl border p-4 transition " +
-                        (giftId === gift.id ? "border-[#d92735] bg-red-50 ring-1 ring-[#d92735]" : "border-gray-200 hover:border-gray-300") +
+                        (giftId === gift.id ? "border-primary bg-primary-soft ring-1 ring-primary" : "border-line hover:border-subtle") +
                         (gift.remaining === 0 ? " opacity-50" : "")}>
                       <input className="sr-only" type="radio" name="gift" checked={giftId === gift.id}
                         disabled={gift.remaining === 0} onChange={() => setGiftId(gift.id)} />
                       <div className="flex justify-between">
-                        <Gift className="text-[#d92735]" size={21} />
-                        {giftId === gift.id && <CheckCircle2 className="text-[#d92735]" size={19} />}
+                        <Gift className="text-primary" size={21} />
+                        {giftId === gift.id && <CheckCircle2 className="text-primary" size={19} />}
                       </div>
                       <p className="mt-3 font-bold">{gift.name}</p>
-                      <p className="mt-1 text-xs leading-5 text-gray-500">{gift.description}</p>
-                      <p className="mt-2 text-xs font-semibold text-gray-400">
+                      <p className="mt-1 text-xs leading-5 text-muted">{gift.description}</p>
+                      <p className="mt-2 text-xs font-semibold text-subtle">
                         {gift.remaining <= 0 ? "Đã hết quà" : "Còn " + gift.remaining + " phần"}
                       </p>
                     </label>
@@ -123,7 +122,7 @@ export default function RegisterPage() {
             </fieldset>
 
             {error && (
-              <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              <div role="alert" className="alert alert-danger">
                 <p>{error}</p>
                 {!loading && (
                   <button type="button" onClick={() => void loadGifts()}
@@ -134,14 +133,14 @@ export default function RegisterPage() {
               </div>
             )}
             {!loading && gifts.length > 0 && !hasAvailableGift && (
-              <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
+              <p className="alert alert-warning">
                 Tất cả phần quà hiện đã hết. Vui lòng liên hệ ban tổ chức.
               </p>
             )}
             <button disabled={busy || loading || !hasAvailableGift || !giftId} className="btn-primary w-full">
               {busy ? "Đang đăng ký..." : "Xác nhận đăng ký"}
             </button>
-            <p className="text-center text-xs text-gray-400">Mỗi số điện thoại chỉ được đăng ký một lần.</p>
+            <p className="text-center text-xs text-subtle">Mỗi số điện thoại chỉ được đăng ký một lần.</p>
           </form>
         </section>
       </div>
