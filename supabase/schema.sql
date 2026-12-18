@@ -47,8 +47,11 @@ revoke all on function public.get_customer_by_token(uuid) from public;grant exec
 
 
 -- Enforce one registration per normalized Vietnamese phone number.
--- Keep legacy customer rows; when historical formats collide, the oldest row
--- retains the normalized key and later legacy rows remain preserved with NULL.
+-- Preserve all historical customer rows. If legacy formats collide, the oldest
+-- row retains the normalized key; other historical rows remain intact.
+
+begin;
+
 alter table public.customers
   add column if not exists phone_normalized text;
 
@@ -56,7 +59,7 @@ create or replace function public.normalize_vietnam_phone(p_phone text)
 returns text
 language plpgsql
 immutable
-set search_path = public
+set search_path = pg_catalog, public
 as $$
 declare
   v_phone text;
@@ -73,29 +76,31 @@ end;
 $$;
 
 with ranked as (
-  select
-    id,
-    public.normalize_vietnam_phone(phone) as normalized_phone,
-    row_number() over (
-      partition by public.normalize_vietnam_phone(phone)
-      order by created_at asc, id asc
-    ) as row_num
+  select id,
+         public.normalize_vietnam_phone(phone) as normalized_phone,
+         row_number() over (
+           partition by public.normalize_vietnam_phone(phone)
+           order by created_at asc, id asc
+         ) as row_num
   from public.customers
   where public.normalize_vietnam_phone(phone) is not null
 )
 update public.customers c
-set phone_normalized = case when ranked.row_num = 1 then ranked.normalized_phone else null end
+set phone_normalized = case
+  when ranked.row_num = 1 then ranked.normalized_phone
+  else null
+end
 from ranked
 where c.id = ranked.id;
 
-create unique index if not exists customers_phone_normalized_key
-  on public.customers(phone_normalized)
+create unique index if not exists customers_phone_normalized_uidx
+  on public.customers (phone_normalized)
   where phone_normalized is not null;
 
 create or replace function public.set_customer_normalized_phone()
 returns trigger
 language plpgsql
-set search_path = public
+set search_path = pg_catalog, public
 as $$
 declare
   v_phone text;
@@ -123,7 +128,7 @@ create or replace function public.register_gift_customer(
 returns uuid
 language plpgsql
 security definer
-set search_path = public
+set search_path = pg_catalog, public
 as $$
 declare
   v_token uuid;
@@ -134,14 +139,15 @@ begin
     raise exception 'PHONE_INVALID';
   end if;
 
-  if exists (select 1 from public.customers where phone_normalized = v_phone) then
+  if exists (
+    select 1 from public.customers where phone_normalized = v_phone
+  ) then
     raise exception 'PHONE_EXISTS';
   end if;
 
   update public.gifts
   set stock = stock - 1
   where id = p_gift_id and active = true and stock > 0;
-
   if not found then
     raise exception 'GIFT_UNAVAILABLE';
   end if;
@@ -157,7 +163,12 @@ exception
 end;
 $$;
 
-revoke all on function public.register_gift_customer(text, text, uuid) from public;
-grant execute on function public.register_gift_customer(text, text, uuid) to service_role;
-revoke all on function public.normalize_vietnam_phone(text) from public;
-revoke all on function public.set_customer_normalized_phone() from public;
+revoke all on function public.register_gift_customer(text, text, uuid)
+  from public, anon, authenticated;
+grant execute on function public.register_gift_customer(text, text, uuid)
+  to service_role;
+
+revoke all on function public.normalize_vietnam_phone(text)
+  from public, anon, authenticated;
+grant execute on function public.normalize_vietnam_phone(text)
+  to service_role, postgres;
