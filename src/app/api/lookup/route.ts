@@ -21,7 +21,7 @@ function limited(ip: string) {
 
 /** Chuẩn hóa số Việt Nam về cùng khóa 0xxxxxxxxx dùng khi đăng ký. */
 function normalizePhone(raw: string): string | null {
-  const phone = raw.replace(/[\\s.-]/g, "");
+  const phone = raw.replace(/[\s.-]/g, "");
   const local = phone.startsWith("+84") ? "0" + phone.slice(3) : phone;
   return /^0[0-9]{9,10}$/.test(local) ? local : null;
 }
