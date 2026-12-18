@@ -90,7 +90,7 @@ export default function RegisterPage() {
             <label className="block text-sm font-bold">
               Số điện thoại
               <input className="field mt-2" value={phone} onChange={(e) => setPhone(e.target.value)}
-                placeholder="09xxxxxxxx" inputMode="tel" autoComplete="tel" required pattern="(0|\\+84)[0-9]{9,10}" />
+                placeholder="09xxxxxxxx" inputMode="tel" autoComplete="tel" required pattern="(0|\+84)[0-9\s.-]{9,14}" title="Nhập số Việt Nam, có thể dùng +84, khoảng trắng, dấu chấm hoặc dấu gạch ngang." />
             </label>
 
             <fieldset>
