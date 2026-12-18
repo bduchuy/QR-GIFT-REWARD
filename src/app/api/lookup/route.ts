@@ -37,15 +37,15 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json().catch(() => null);
-  const variants = phoneVariants(typeof body?.phone === "string" ? body.phone : "");
-  if (!variants) {
+  const phone = normalizePhone(typeof body?.phone === "string" ? body.phone : "");
+  if (!phone) {
     return NextResponse.json({ error: "Số điện thoại không hợp lệ." }, { status: 400 });
   }
 
   const { data, error } = await serverSupabase()
     .from("customers")
     .select("qr_token")
-    .in("phone", variants)
+    .eq("phone_normalized", phone)
     .limit(1)
     .maybeSingle();
 
