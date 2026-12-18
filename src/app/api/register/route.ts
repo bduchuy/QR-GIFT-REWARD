@@ -26,8 +26,9 @@ export async function POST(req: NextRequest) {
       ? normalizeVietnamPhone(body.phone)
       : null;
   const giftId = typeof body?.giftId === "string" ? body.giftId : "";
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(giftId);
 
-  if (name.length < 2 || name.length > 100 || !phone || !giftId) {
+  if (name.length < 2 || name.length > 100 || !phone || !isUuid) {
     return NextResponse.json(
       { error: "Vui lòng kiểm tra họ tên, số điện thoại và phần quà." },
       { status: 400 },
@@ -70,7 +71,13 @@ export async function POST(req: NextRequest) {
         : error.message.includes("PHONE_INVALID")
           ? "Số điện thoại không hợp lệ. Vui lòng kiểm tra lại."
           : "Đăng ký chưa thành công, vui lòng thử lại.";
-    return NextResponse.json({ error: message }, { status: 409 });
+    const status = error.message.includes("PHONE_EXISTS") || error.message.includes("GIFT_UNAVAILABLE")
+      ? 409
+      : error.message.includes("PHONE_INVALID")
+        ? 400
+        : 500;
+    if (status === 500) console.error("[POST /api/register] registration failed:", error.message);
+    return NextResponse.json({ error: message }, { status });
   }
 
   return NextResponse.json({ token: data });
