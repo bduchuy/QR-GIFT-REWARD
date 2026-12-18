@@ -47,6 +47,17 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
+/* Ảnh nền toàn trang: cố định, phủ lớp trắng nhạt để chữ dễ đọc */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.5)),
+    url('/bg.webp') center / cover no-repeat;
+  pointer-events: none;
+}
 h1, h2, h3 { line-height: 1.25; letter-spacing: -0.015em; text-wrap: balance; }
 p { text-wrap: pretty; }
 button, input { font: inherit; }
