@@ -8,27 +8,30 @@ Next.js 15, TypeScript, Supabase PostgreSQL/Auth, Tailwind CSS, Vercel.
 ## Chạy local
 1. Dùng Node.js 20+.
 2. Sao chép `.env.example` thành `.env.local`, điền thông tin Supabase.
-3. Chạy nội dung `supabase/schema.sql` trong Supabase SQL Editor.
-4. Chạy `npm install` rồi `npm run dev`.
+3. Với project mới, chạy toàn bộ `supabase/schema.sql` trong Supabase SQL Editor.
+4. Chạy `npm ci` rồi `npm run dev`.
 
-## Nâng cấp Supabase đang hoạt động
-Khi cập nhật một hệ thống đã có dữ liệu khách hàng, chạy **một lần** nội dung file
-`supabase/migrations/20261218_prevent_duplicate_phone_registration.sql`
-trong Supabase Dashboard → SQL Editor → New query.
+## Database đang hoạt động
+Các thay đổi database được quản lý bằng migration trong `supabase/migrations/`.
+Không chạy lại migration đã có trong lịch sử Supabase. Kiểm tra lịch sử bằng
+Supabase Dashboard → Database → Migrations hoặc lệnh Supabase CLI tương ứng.
 
-Migration bổ sung khóa số điện thoại chuẩn hóa, bảo vệ ở cấp PostgreSQL và giữ nguyên
-các bản ghi khách hàng lịch sử. Nếu dữ liệu cũ đã có nhiều bản ghi cùng một số ở định
-dạng khác nhau, bản ghi đăng ký sớm nhất giữ khóa chuẩn hóa; các bản ghi lịch sử còn
-lại vẫn được giữ nguyên và không bị xóa.
+Các migration hiện tại:
+- `20261217082914_add_customer_personal_code.sql`: thêm mã code cá nhân.
+- `20261218065906_enforce_unique_normalized_customer_phone.sql`: chuẩn hóa số điện thoại và ngăn đăng ký trùng.
+- `20261218080000_revoke_public_table_privileges.sql`: thu hồi quyền thao tác trực tiếp của vai trò công khai; chỉ cho phép đọc quà đang hoạt động và giới hạn thao tác khách hàng ở server.
 
 ## Quy tắc số điện thoại
 Số Việt Nam được chuẩn hóa về dạng `0xxxxxxxxx`. Ví dụ `0901234567`,
 `+84901234567` và `090 123 4567` được xem là cùng một số điện thoại.
-Một số điện thoại chỉ được đăng ký một lần; kiểm tra được thực hiện ở API và
-PostgreSQL để chống gửi đồng thời hoặc bỏ qua giao diện.
+Unique index PostgreSQL là lớp bảo vệ cuối cùng, kể cả khi có request đồng thời.
 
-## Admin
-Tạo tài khoản email/password trong Supabase Dashboard → Authentication → Users, sau đó đăng nhập tại `/admin/login`.
+## Bảo mật
+- Không đưa `SUPABASE_SERVICE_ROLE_KEY` vào biến `NEXT_PUBLIC_*`.
+- Dữ liệu khách hàng chỉ được truy cập qua API server đã xác thực hoặc service role.
+- Vai trò `anon` và `authenticated` chỉ được đọc quà; RLS chỉ hiển thị quà active.
+- Tài khoản quản trị phải tồn tại trong Supabase Auth và email phải nằm trong `ADMIN_EMAILS`.
 
 ## Deploy
-Import repo vào Vercel và cấu hình `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`. Không đưa service role key vào biến NEXT_PUBLIC.
+Cấu hình `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
+`SUPABASE_SERVICE_ROLE_KEY` và `ADMIN_EMAILS` trên Vercel.
