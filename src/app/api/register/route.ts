@@ -34,12 +34,11 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Chặn cả dữ liệu cũ lưu theo dạng +84 trước khi migration được áp dụng.
-  const phoneVariants = [phone, "+84" + phone.slice(1)];
+  // Kiểm tra trên khóa chuẩn hóa đã được migration tạo ở PostgreSQL.
   const { data: existingCustomers, error: lookupError } = await serverSupabase()
     .from("customers")
     .select("id")
-    .in("phone", phoneVariants)
+    .eq("phone_normalized", phone)
     .limit(1);
 
   if (lookupError) {
