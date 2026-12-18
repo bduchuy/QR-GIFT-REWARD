@@ -34,6 +34,29 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Chặn cả dữ liệu cũ lưu theo dạng +84 trước khi migration được áp dụng.
+  const phoneVariants = [phone, "+84" + phone.slice(1)];
+  const { data: existingCustomers, error: lookupError } = await serverSupabase()
+    .from("customers")
+    .select("id")
+    .in("phone", phoneVariants)
+    .limit(1);
+
+  if (lookupError) {
+    console.error("[POST /api/register] phone check:", lookupError.message);
+    return NextResponse.json(
+      { error: "Không thể kiểm tra số điện thoại lúc này. Vui lòng thử lại." },
+      { status: 500 },
+    );
+  }
+
+  if (existingCustomers && existingCustomers.length > 0) {
+    return NextResponse.json(
+      { error: "Số điện thoại này đã đăng ký trước đó. Mỗi số điện thoại chỉ được nhận một phần quà." },
+      { status: 409 },
+    );
+  }
+
   const { data, error } = await serverSupabase().rpc("register_gift_customer", {
     p_name: name,
     p_phone: phone,
