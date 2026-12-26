@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { configured, serverSupabase } from "@/lib/supabase";
+import { readSpinToken, SPIN_COOKIE } from "@/lib/spin";
 
 /** Chuẩn hoá số Việt Nam về dạng 0xxxxxxxxx trước khi lưu/kiểm tra. */
 function normalizeVietnamPhone(raw: string): string | null {
@@ -25,13 +26,20 @@ export async function POST(req: NextRequest) {
     typeof body?.phone === "string"
       ? normalizeVietnamPhone(body.phone)
       : null;
-  const giftId = typeof body?.giftId === "string" ? body.giftId : "";
-  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(giftId);
 
-  if (name.length < 2 || name.length > 100 || !phone || !isUuid) {
+  if (name.length < 2 || name.length > 100 || !phone) {
     return NextResponse.json(
-      { error: "Vui lòng kiểm tra họ tên, số điện thoại và phần quà." },
+      { error: "Vui lòng kiểm tra họ tên và số điện thoại." },
       { status: 400 },
+    );
+  }
+
+  // Phần quà lấy từ kết quả vòng quay đã ký, không nhận từ client.
+  const giftId = readSpinToken(req.cookies.get(SPIN_COOKIE)?.value);
+  if (!giftId) {
+    return NextResponse.json(
+      { error: "Lượt quay đã hết hạn hoặc chưa được thực hiện. Vui lòng quay lại.", respin: true },
+      { status: 409 },
     );
   }
 
@@ -67,7 +75,7 @@ export async function POST(req: NextRequest) {
     const message = error.message.includes("PHONE_EXISTS")
       ? "Số điện thoại này đã đăng ký trước đó. Mỗi số điện thoại chỉ được nhận một phần quà."
       : error.message.includes("GIFT_UNAVAILABLE")
-        ? "Phần quà đã hết. Vui lòng chọn quà khác."
+        ? "Phần quà bạn quay trúng vừa hết. Vui lòng quay lại."
         : error.message.includes("PHONE_INVALID")
           ? "Số điện thoại không hợp lệ. Vui lòng kiểm tra lại."
           : "Đăng ký chưa thành công, vui lòng thử lại.";
@@ -77,8 +85,14 @@ export async function POST(req: NextRequest) {
         ? 400
         : 500;
     if (status === 500) console.error("[POST /api/register] registration failed:", error.message);
-    return NextResponse.json({ error: message }, { status });
+    const respin = error.message.includes("GIFT_UNAVAILABLE");
+    const response = NextResponse.json({ error: message, respin }, { status });
+    if (respin) response.cookies.delete({ name: SPIN_COOKIE, path: "/api" });
+    return response;
   }
 
-  return NextResponse.json({ token: data });
+  // Xóa lượt quay để người tiếp theo dùng chung thiết bị được quay mới.
+  const response = NextResponse.json({ token: data });
+  response.cookies.delete({ name: SPIN_COOKIE, path: "/api" });
+  return response;
 }
