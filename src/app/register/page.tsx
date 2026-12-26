@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { LuckyWheel, SPIN_DURATION_MS, type WheelGift } from "@/components/LuckyWheel";
+import { FIREWORKS_MS, launchFireworks } from "@/lib/fireworks";
 import { ArrowLeft, Gift, RefreshCw } from "lucide-react";
 
 export default function RegisterPage() {
@@ -18,6 +19,7 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(true);
   const wheelRef = useRef<HTMLDivElement>(null);
   const timers = useRef<number[]>([]);
+  const stopFireworks = useRef<() => void>(undefined);
 
   const loadGifts = useCallback(async () => {
     setLoading(true);
@@ -41,7 +43,10 @@ export default function RegisterPage() {
   useEffect(() => {
     void loadGifts();
     const pending = timers.current;
-    return () => pending.forEach((id) => window.clearTimeout(id));
+    return () => {
+      pending.forEach((id) => window.clearTimeout(id));
+      stopFireworks.current?.();
+    };
   }, [loadGifts]);
 
   /** Quay tới đúng món máy chủ đã lưu, rồi chuyển sang trang mã QR. */
@@ -54,10 +59,13 @@ export default function RegisterPage() {
     setRotation(6 * 360 - (index + 0.5) * (360 / items.length));
     wheelRef.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
     timers.current.push(
-      window.setTimeout(() => setGiftId(wonId), duration),
+      window.setTimeout(() => {
+        setGiftId(wonId);
+        stopFireworks.current = launchFireworks();
+      }, duration),
       window.setTimeout(() => {
         window.location.href = "/success?token=" + encodeURIComponent(token);
-      }, duration + 2500),
+      }, duration + FIREWORKS_MS + 500),
     );
   }
 
