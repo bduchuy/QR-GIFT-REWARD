@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
+import { ShowroomSelect } from "@/components/ShowroomSelect";
 import { LuckyWheel, SPIN_DURATION_MS, type WheelGift } from "@/components/LuckyWheel";
 import { FIREWORKS_MS, launchFireworks } from "@/lib/fireworks";
 import { currentShowroomCode, fetchShowrooms, saveShowroomCode, type Showroom } from "@/lib/showroom";
-import { ArrowLeft, Gift, RefreshCw } from "lucide-react";
+import { ArrowLeft, Gift, Lock, MapPin, RefreshCw } from "lucide-react";
 
 export default function RegisterPage() {
   const [gifts, setGifts] = useState<WheelGift[]>([]);
@@ -14,6 +15,8 @@ export default function RegisterPage() {
   const [showrooms, setShowrooms] = useState<Showroom[]>([]);
   const [showroomCode, setShowroomCode] = useState("");
   const [showroomsLoading, setShowroomsLoading] = useState(true);
+  /** Vào bằng mã QR của showroom (?cn=...) thì không cho đổi. */
+  const [showroomLocked, setShowroomLocked] = useState(false);
   const [phone, setPhone] = useState("");
   const [giftId, setGiftId] = useState("");
   const [rotation, setRotation] = useState(0);
@@ -56,10 +59,12 @@ export default function RegisterPage() {
   /** Tải danh sách và chọn sẵn showroom từ mã QR hoặc trang chủ (nếu còn hợp lệ). */
   const loadShowrooms = useCallback(async () => {
     setShowroomsLoading(true);
+    const fromQr = new URLSearchParams(window.location.search).get("cn");
     const initial = currentShowroomCode();
     const list = await fetchShowrooms();
     setShowrooms(list);
     setShowroomCode(list.some((s) => s.code === initial) ? initial : "");
+    setShowroomLocked(list.some((s) => s.code === fromQr));
     setShowroomsLoading(false);
   }, []);
 
@@ -68,7 +73,8 @@ export default function RegisterPage() {
   function chooseShowroom(code: string) {
     setShowroomCode(code);
     saveShowroomCode(code);
-    // Bỏ ?cn cũ để tải lại trang không ghi đè lựa chọn mới.
+    setError("");
+    // Bỏ ?cn không hợp lệ (nếu có) để tải lại trang không ghi đè lựa chọn mới.
     window.history.replaceState(null, "", window.location.pathname);
   }
 
@@ -94,6 +100,10 @@ export default function RegisterPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (!showroomCode) {
+      setError("Vui lòng chọn showroom.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -147,16 +157,20 @@ export default function RegisterPage() {
           </div>
 
           <form onSubmit={submit} className="mt-8 space-y-5">
-            <label className="block text-sm font-bold">
-              Showroom
-              <select className="field mt-2" value={showroomCode} onChange={(e) => chooseShowroom(e.target.value)}
-                required disabled={busy || showroomsLoading}>
-                <option value="">{showroomsLoading ? "Đang tải showroom..." : "-- Chọn showroom --"}</option>
-                {showrooms.map((s) => (
-                  <option key={s.code} value={s.code}>{s.name}</option>
-                ))}
-              </select>
-            </label>
+            <div className="text-sm font-bold">
+              <p className="mb-2">Showroom</p>
+              {showroomLocked ? (
+                <div className="flex items-center gap-2.5 rounded-[var(--radius-control)] border border-line bg-primary-soft px-3.5 py-3 text-base">
+                  <MapPin size={18} className="shrink-0 text-primary" />
+                  <span className="min-w-0 flex-1 text-primary">{showrooms.find((x) => x.code === showroomCode)?.name}</span>
+                  <Lock size={16} className="shrink-0 text-subtle" aria-label="Đã cố định theo mã QR" />
+                </div>
+              ) : (
+                <ShowroomSelect variant="field" showrooms={showrooms} value={showroomCode} onChange={chooseShowroom}
+                  placeholder={showroomsLoading ? "Đang tải showroom..." : "Chọn showroom"}
+                  disabled={busy || showroomsLoading} />
+              )}
+            </div>
             {!showroomsLoading && showrooms.length === 0 && (
               <p className="alert alert-danger">
                 Không tải được danh sách showroom.{" "}
