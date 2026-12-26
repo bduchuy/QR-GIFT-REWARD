@@ -1,7 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
 import {serverSupabase,configured} from "@/lib/supabase";
 import {requireAdmin} from "@/lib/adminAuth";
-export async function GET(req:NextRequest){const denied=await requireAdmin(req);if(denied)return denied;const {data,error}=await serverSupabase().from("customers").select("id,name,phone,created_at,redeemed,redeemed_at,qr_token,personal_code,gifts(name)").order("created_at",{ascending:false});if(error)return NextResponse.json({error:"Không tải được dữ liệu."},{status:500});return NextResponse.json({customers:data});}
+export async function GET(req:NextRequest){const denied=await requireAdmin(req);if(denied)return denied;const {data,error}=await serverSupabase().from("customers").select("id,name,phone,created_at,redeemed,redeemed_at,qr_token,personal_code,gifts(name),showrooms(name)").order("created_at",{ascending:false});if(error)return NextResponse.json({error:"Không tải được dữ liệu."},{status:500});return NextResponse.json({customers:data});}
 
 
 /** Xoá toàn bộ khách đăng ký. Body: { confirm: "XOA TAT CA", restoreStock?: boolean } */

@@ -27,6 +27,8 @@ export async function POST(req: NextRequest) {
       ? normalizeVietnamPhone(body.phone)
       : null;
 
+  const showroomCode = typeof body?.showroom === "string" ? body.showroom.slice(0, 60) : null;
+
   if (name.length < 2 || name.length > 100 || !phone) {
     return NextResponse.json(
       { error: "Vui lòng kiểm tra họ tên và số điện thoại." },
@@ -87,6 +89,7 @@ export async function POST(req: NextRequest) {
       p_name: name,
       p_phone: phone,
       p_gift_id: giftId,
+      p_showroom_code: showroomCode,
     }));
     if (!error?.message.includes("GIFT_UNAVAILABLE")) break;
   }

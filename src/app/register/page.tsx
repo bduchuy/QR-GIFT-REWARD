@@ -5,11 +5,13 @@ import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { LuckyWheel, SPIN_DURATION_MS, type WheelGift } from "@/components/LuckyWheel";
 import { FIREWORKS_MS, launchFireworks } from "@/lib/fireworks";
-import { ArrowLeft, Gift, RefreshCw } from "lucide-react";
+import { currentShowroomCode, fetchShowrooms, type Showroom } from "@/lib/showroom";
+import { ArrowLeft, Gift, MapPin, RefreshCw } from "lucide-react";
 
 export default function RegisterPage() {
   const [gifts, setGifts] = useState<WheelGift[]>([]);
   const [name, setName] = useState("");
+  const [showroom, setShowroom] = useState<Showroom | null>(null);
   const [phone, setPhone] = useState("");
   const [giftId, setGiftId] = useState("");
   const [rotation, setRotation] = useState(0);
@@ -49,6 +51,12 @@ export default function RegisterPage() {
     };
   }, [loadGifts]);
 
+  useEffect(() => {
+    const code = currentShowroomCode();
+    if (!code) return;
+    void fetchShowrooms().then((list) => setShowroom(list.find((s) => s.code === code) ?? null));
+  }, []);
+
   /** Quay tới đúng món máy chủ đã lưu, rồi chuyển sang trang mã QR. */
   function reveal(items: WheelGift[], wonId: string, token: string) {
     const index = items.findIndex((item) => item.id === wonId);
@@ -77,7 +85,7 @@ export default function RegisterPage() {
       const response = await fetch("/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, phone }),
+        body: JSON.stringify({ name, phone, showroom: currentShowroomCode() }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Đăng ký chưa thành công.");
@@ -102,6 +110,11 @@ export default function RegisterPage() {
           <p className="eyebrow">Đăng ký tham gia</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">Quay để nhận quà của bạn</h1>
           <p className="mt-2 text-sm leading-6 text-muted">Điền thông tin rồi bấm “Xác nhận lấy quà” để quay vòng quay may mắn.</p>
+          {showroom && (
+            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1.5 text-xs font-semibold text-primary">
+              <MapPin size={14} /> {showroom.name}
+            </p>
+          )}
 
           <div ref={wheelRef} className="mt-8 space-y-4 text-center">
             {loading ? (

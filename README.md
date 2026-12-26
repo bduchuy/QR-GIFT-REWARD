@@ -20,6 +20,11 @@ Các migration hiện tại:
 - `20261217082914_add_customer_personal_code.sql`: thêm mã code cá nhân.
 - `20261218065906_enforce_unique_normalized_customer_phone.sql`: chuẩn hóa số điện thoại và ngăn đăng ký trùng.
 - `20261218072742_revoke_public_customer_and_gift_table_privileges.sql` và `20261218080000_revoke_public_table_privileges.sql`: đồng bộ các phiên bản migration bảo mật đã ghi nhận trên Supabase; thu hồi quyền thao tác trực tiếp của vai trò công khai.
+- `20261226073817_add_showrooms.sql`: thêm showroom và ghi nhận khách đăng ký tại showroom nào.
+
+## Showroom
+Mỗi showroom có mã QR riêng (`/register?cn=<mã>`), tải hoặc in tại `/admin/showrooms`.
+Khách cũng có thể chọn showroom ở góc trên trang chủ.
 
 ## Quy tắc số điện thoại
 Số Việt Nam được chuẩn hóa về dạng `0xxxxxxxxx`. Ví dụ `0901234567`,
