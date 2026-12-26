@@ -1,6 +1,6 @@
+import { randomInt } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { configured, serverSupabase } from "@/lib/supabase";
-import { readSpinToken, SPIN_COOKIE } from "@/lib/spin";
 
 /** Chuẩn hoá số Việt Nam về dạng 0xxxxxxxxx trước khi lưu/kiểm tra. */
 function normalizeVietnamPhone(raw: string): string | null {
@@ -34,15 +34,6 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Phần quà lấy từ kết quả vòng quay đã ký, không nhận từ client.
-  const giftId = readSpinToken(req.cookies.get(SPIN_COOKIE)?.value);
-  if (!giftId) {
-    return NextResponse.json(
-      { error: "Lượt quay đã hết hạn hoặc chưa được thực hiện. Vui lòng quay lại.", respin: true },
-      { status: 409 },
-    );
-  }
-
   // Kiểm tra trên khóa chuẩn hóa đã được migration tạo ở PostgreSQL.
   const { data: existingCustomers, error: lookupError } = await serverSupabase()
     .from("customers")
@@ -65,17 +56,46 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { data, error } = await serverSupabase().rpc("register_gift_customer", {
-    p_name: name,
-    p_phone: phone,
-    p_gift_id: giftId,
-  });
+  // Quay quà và lưu đăng ký trong cùng một request: khách chỉ thấy kết quả sau khi
+  // nó đã gắn với số điện thoại, nên không thể quay lại bằng trình duyệt khác.
+  let gifts: { id: string; name: string; description: string }[] = [];
+  let giftId = "";
+  let data: string | null = null;
+  let error: { message: string } | null = null;
+
+  // Thử lại nếu món vừa quay trúng bị người khác lấy mất phần cuối cùng.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const available = await serverSupabase()
+      .from("gifts")
+      .select("id,name,description")
+      .eq("active", true)
+      .gt("stock", 0)
+      .order("sort_order");
+    if (available.error) {
+      error = available.error;
+      break;
+    }
+    gifts = available.data ?? [];
+    if (gifts.length === 0) {
+      return NextResponse.json(
+        { error: "Tất cả phần quà hiện đã hết. Vui lòng liên hệ ban tổ chức." },
+        { status: 409 },
+      );
+    }
+    giftId = gifts[randomInt(gifts.length)].id;
+    ({ data, error } = await serverSupabase().rpc("register_gift_customer", {
+      p_name: name,
+      p_phone: phone,
+      p_gift_id: giftId,
+    }));
+    if (!error?.message.includes("GIFT_UNAVAILABLE")) break;
+  }
 
   if (error) {
     const message = error.message.includes("PHONE_EXISTS")
       ? "Số điện thoại này đã đăng ký trước đó. Mỗi số điện thoại chỉ được nhận một phần quà."
       : error.message.includes("GIFT_UNAVAILABLE")
-        ? "Phần quà bạn quay trúng vừa hết. Vui lòng quay lại."
+        ? "Phần quà vừa hết. Vui lòng bấm xác nhận lại."
         : error.message.includes("PHONE_INVALID")
           ? "Số điện thoại không hợp lệ. Vui lòng kiểm tra lại."
           : "Đăng ký chưa thành công, vui lòng thử lại.";
@@ -85,14 +105,8 @@ export async function POST(req: NextRequest) {
         ? 400
         : 500;
     if (status === 500) console.error("[POST /api/register] registration failed:", error.message);
-    const respin = error.message.includes("GIFT_UNAVAILABLE");
-    const response = NextResponse.json({ error: message, respin }, { status });
-    if (respin) response.cookies.delete({ name: SPIN_COOKIE, path: "/api" });
-    return response;
+    return NextResponse.json({ error: message }, { status });
   }
 
-  // Xóa lượt quay để người tiếp theo dùng chung thiết bị được quay mới.
-  const response = NextResponse.json({ token: data });
-  response.cookies.delete({ name: SPIN_COOKIE, path: "/api" });
-  return response;
+  return NextResponse.json({ token: data, giftId, gifts });
 }
