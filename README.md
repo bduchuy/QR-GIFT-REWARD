@@ -24,7 +24,7 @@ Các migration hiện tại:
 
 ## Showroom
 Mỗi showroom có mã QR riêng (`/register?cn=<mã>`), tải hoặc in tại `/admin/showrooms`.
-Khách cũng có thể chọn showroom ở góc trên trang chủ.
+Khách cũng có thể chọn showroom ở góc trên trang chủ. Bắt buộc chọn showroom mới đăng ký được.
 
 ## Quy tắc số điện thoại
 Số Việt Nam được chuẩn hóa về dạng `0xxxxxxxxx`. Ví dụ `0901234567`,

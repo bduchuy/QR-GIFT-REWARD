@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
       ? normalizeVietnamPhone(body.phone)
       : null;
 
-  const showroomCode = typeof body?.showroom === "string" ? body.showroom.slice(0, 60) : null;
+  const showroomCode = typeof body?.showroom === "string" ? body.showroom.slice(0, 60) : "";
 
   if (name.length < 2 || name.length > 100 || !phone) {
     return NextResponse.json(
@@ -56,6 +56,21 @@ export async function POST(req: NextRequest) {
       { error: "Số điện thoại này đã đăng ký trước đó. Mỗi số điện thoại chỉ được nhận một phần quà." },
       { status: 409 },
     );
+  }
+
+  // Bắt buộc chọn một showroom đang bật.
+  const { data: showroom, error: showroomError } = await serverSupabase()
+    .from("showrooms")
+    .select("id")
+    .eq("code", showroomCode)
+    .eq("active", true)
+    .limit(1);
+  if (showroomError) {
+    console.error("[POST /api/register] showroom check:", showroomError.message);
+    return NextResponse.json({ error: "Không thể kiểm tra showroom lúc này. Vui lòng thử lại." }, { status: 500 });
+  }
+  if (!showroom?.length) {
+    return NextResponse.json({ error: "Vui lòng chọn showroom." }, { status: 400 });
   }
 
   // Quay quà và lưu đăng ký trong cùng một request: khách chỉ thấy kết quả sau khi
