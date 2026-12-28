@@ -139,7 +139,7 @@ export default function RegisterPage() {
           <ArrowLeft size={16} /> Trang chủ
         </Link>
         <section className="surface mt-6 p-6 sm:p-9">
-          <Logo className="mx-auto mb-6 block h-9 w-auto" />
+          <Logo className="mx-auto mb-6 block h-18 w-auto max-w-full object-contain" />
           <p className="eyebrow">Đăng ký tham gia</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">Quay để nhận quà của bạn</h1>
           <p className="mt-2 text-sm leading-6 text-muted">Điền thông tin rồi bấm “Tiến hành quay thưởng” để quay vòng quay may mắn.</p>
