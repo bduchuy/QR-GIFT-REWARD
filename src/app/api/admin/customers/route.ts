@@ -4,7 +4,7 @@ import {requireAdmin} from "@/lib/adminAuth";
 export async function GET(req:NextRequest){const denied=await requireAdmin(req);if(denied)return denied;const {data,error}=await serverSupabase().from("customers").select("id,name,phone,created_at,redeemed,redeemed_at,qr_token,personal_code,showroom_id,gifts(name),showrooms(name)").order("created_at",{ascending:false});if(error)return NextResponse.json({error:"Không tải được dữ liệu."},{status:500});return NextResponse.json({customers:data});}
 
 
-/** Sửa một khách: { id, showroomId } đổi showroom, hoặc { id, redeemed } đổi trạng thái nhận quà. */
+/** Sửa một khách: { id, showroomId } đổi showroom, hoặc { id, redeemed: true } đánh dấu đã nhận quà (không chuyển ngược lại được). */
 export async function PATCH(req:NextRequest){
  const denied=await requireAdmin(req);if(denied)return denied;
  const body=await req.json().catch(()=>null);
@@ -14,12 +14,12 @@ export async function PATCH(req:NextRequest){
  if(typeof body.showroomId==="string"){
   if(!uuid.test(body.showroomId))return NextResponse.json({error:"Showroom không hợp lệ."},{status:400});
   fields.showroom_id=body.showroomId;
- }else if(typeof body.redeemed==="boolean"){
-  fields.redeemed=body.redeemed;fields.redeemed_at=body.redeemed?new Date().toISOString():null;
+ }else if(body.redeemed===true){
+  fields.redeemed=true;fields.redeemed_at=new Date().toISOString();
  }else return NextResponse.json({error:"Không có thay đổi."},{status:400});
  let query=serverSupabase().from("customers").update(fields).eq("id",body.id);
  // Chỉ đổi khi trạng thái hiện tại còn khác, để không ghi đè ngày nhận đã có.
- if(fields.redeemed!==undefined)query=query.eq("redeemed",!fields.redeemed);
+ if(fields.redeemed)query=query.eq("redeemed",false);
  const {data,error}=await query.select("id");
  if(error){console.error("[PATCH /api/admin/customers]",error.message);return NextResponse.json({error:"Không thể cập nhật khách này."},{status:500});}
  if(!data?.length)return NextResponse.json({error:"Dữ liệu đã thay đổi. Vui lòng bấm Làm mới rồi thử lại."},{status:409});
