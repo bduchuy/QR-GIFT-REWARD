@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { canonicalVietnamPhone } from "@/lib/phone";
 import { configured, serverSupabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -19,13 +20,6 @@ function limited(ip: string) {
   return recent.length > MAX_HITS;
 }
 
-/** Chuẩn hóa số Việt Nam về cùng khóa 0xxxxxxxxx dùng khi đăng ký. */
-function normalizePhone(raw: string): string | null {
-  const phone = raw.replace(/[\s.-]/g, "");
-  const local = phone.startsWith("+84") ? "0" + phone.slice(3) : phone;
-  return /^0[0-9]{9,10}$/.test(local) ? local : null;
-}
-
 export async function POST(req: NextRequest) {
   if (!configured()) {
     return NextResponse.json({ error: "Hệ thống chưa sẵn sàng." }, { status: 503 });
@@ -36,8 +30,8 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json().catch(() => null);
-  const phone = normalizePhone(typeof body?.phone === "string" ? body.phone : "");
-  if (!phone) {
+  const phone = canonicalVietnamPhone(typeof body?.phone === "string" ? body.phone : "");
+  if (!/^0\d{9,10}$/.test(phone)) {
     return NextResponse.json({ error: "Số điện thoại không hợp lệ." }, { status: 400 });
   }
 

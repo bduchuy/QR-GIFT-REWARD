@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Download, MapPin, Printer } from "lucide-react";
+import { ArrowLeft, Download, Printer } from "lucide-react";
+import { ShowroomTag } from "@/components/ShowroomTag";
 import { HalftoneQR } from "@/components/HalftoneQR";
 import { Logo } from "@/components/Logo";
 import { downloadQr } from "@/lib/downloadQr";
@@ -43,9 +44,7 @@ export default function ProgramQR() {
             {url && <HalftoneQR value={url} size={340} onReady={onReady} />}
           </div>
           {showroom ? (
-            <p className="-mt-2 mb-4 flex items-center justify-center gap-2 text-xl font-bold text-primary">
-              <MapPin size={20} className="shrink-0" /> {showroom.name}
-            </p>
+            <ShowroomTag name={showroom.name} className="-mt-2 mb-4" />
           ) : url ? (
             <p className="alert alert-warning mb-4 print:hidden">
               Chưa chọn showroom. <Link href="/" className="font-semibold underline">Chọn ở trang chủ</Link> để mã QR gắn đúng showroom.
