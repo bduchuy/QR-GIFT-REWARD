@@ -21,6 +21,7 @@ Các migration hiện tại:
 - `20261218065906_enforce_unique_normalized_customer_phone.sql`: chuẩn hóa số điện thoại và ngăn đăng ký trùng.
 - `20261218072742_revoke_public_customer_and_gift_table_privileges.sql` và `20261218080000_revoke_public_table_privileges.sql`: đồng bộ các phiên bản migration bảo mật đã ghi nhận trên Supabase; thu hồi quyền thao tác trực tiếp của vai trò công khai.
 - `20261226073817_add_showrooms.sql`: thêm showroom và ghi nhận khách đăng ký tại showroom nào.
+- `20261228090000_canonicalize_vietnam_phone_prefixes.sql`: quy mọi kiểu tiền tố +84 về một số.
 
 ## Showroom
 Mỗi showroom có mã QR riêng (`/register?cn=<mã>`), tải hoặc in tại `/admin/showrooms`.
@@ -29,6 +30,8 @@ Khách cũng có thể chọn showroom ở góc trên trang chủ. Bắt buộc 
 ## Quy tắc số điện thoại
 Số Việt Nam được chuẩn hóa về dạng `0xxxxxxxxx`. Ví dụ `0901234567`,
 `+84901234567` và `090 123 4567` được xem là cùng một số điện thoại.
+`+840901234567`, `84901234567`, `0084901234567` cũng quy về cùng số. Mỗi số chỉ
+đăng ký một lần, kể cả ở showroom khác.
 Unique index PostgreSQL là lớp bảo vệ cuối cùng, kể cả khi có request đồng thời.
 
 ## Bảo mật

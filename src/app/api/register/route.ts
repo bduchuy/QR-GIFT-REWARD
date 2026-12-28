@@ -1,13 +1,7 @@
 import { randomInt } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { normalizeVietnamPhone } from "@/lib/phone";
 import { configured, serverSupabase } from "@/lib/supabase";
-
-/** Chuẩn hoá số Việt Nam về dạng 0xxxxxxxxx trước khi lưu/kiểm tra. */
-function normalizeVietnamPhone(raw: string): string | null {
-  let phone = raw.replace(/[\s.-]/g, "");
-  if (phone.startsWith("+84")) phone = "0" + phone.slice(3);
-  return /^0[0-9]{9,10}$/.test(phone) ? phone : null;
-}
 
 export async function POST(req: NextRequest) {
   if (!configured()) {
