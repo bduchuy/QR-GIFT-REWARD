@@ -22,6 +22,7 @@ export default function RegisterPage() {
   const [rotation, setRotation] = useState(0);
   const [animate, setAnimate] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const wheelRef = useRef<HTMLDivElement>(null);
@@ -98,12 +99,19 @@ export default function RegisterPage() {
     );
   }
 
-  async function submit(e: React.FormEvent) {
+  /** Form hợp lệ thì nhắc khách kiểm tra lại thông tin trước khi quay. */
+  function review(e: React.FormEvent) {
     e.preventDefault();
     if (!showroomCode) {
       setError("Vui lòng chọn showroom.");
       return;
     }
+    setError("");
+    setConfirming(true);
+  }
+
+  async function spin() {
+    setConfirming(false);
     setBusy(true);
     setError("");
     try {
@@ -134,7 +142,7 @@ export default function RegisterPage() {
           <Logo className="mx-auto mb-6 block h-9 w-auto" />
           <p className="eyebrow">Đăng ký tham gia</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">Quay để nhận quà của bạn</h1>
-          <p className="mt-2 text-sm leading-6 text-muted">Điền thông tin rồi bấm “Xác nhận lấy quà” để quay vòng quay may mắn.</p>
+          <p className="mt-2 text-sm leading-6 text-muted">Điền thông tin rồi bấm “Tiến hành quay thưởng” để quay vòng quay may mắn.</p>
 
           <div ref={wheelRef} className="mt-8 space-y-4 text-center">
             {loading ? (
@@ -156,7 +164,7 @@ export default function RegisterPage() {
             ) : null}
           </div>
 
-          <form onSubmit={submit} className="mt-8 space-y-5">
+          <form onSubmit={review} className="mt-8 space-y-5">
             <div className="text-sm font-bold">
               <p className="mb-2">Showroom</p>
               {showroomLocked ? (
@@ -202,12 +210,39 @@ export default function RegisterPage() {
               </div>
             )}
             <button disabled={busy || loading || gifts.length === 0 || showrooms.length === 0} className="btn-primary w-full">
-              {busy ? "Đang quay..." : "Xác nhận lấy quà"}
+              {busy ? "Đang quay..." : "Tiến hành quay thưởng"}
             </button>
             <p className="text-center text-xs text-subtle">Mỗi số điện thoại chỉ được đăng ký một lần.</p>
           </form>
         </section>
       </div>
+
+      {confirming && (
+        <div role="dialog" aria-modal="true" aria-labelledby="confirm-title"
+          onKeyDown={(e) => { if (e.key === "Escape") setConfirming(false); }}
+          className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/50 p-4">
+          <div className="surface w-full max-w-md p-6">
+            <h2 id="confirm-title" className="text-lg font-bold">Thông tin đã chính xác chưa?</h2>
+            <p className="mt-2 text-sm leading-6 text-muted">Vui lòng kiểm tra lại trước khi quay. Mỗi số điện thoại chỉ được đăng ký một lần.</p>
+            <dl className="mt-4 space-y-2 rounded-2xl bg-canvas p-4 text-sm">
+              {[
+                ["Họ và tên", name.trim()],
+                ["Số điện thoại", phone.trim()],
+                ["Showroom", showrooms.find((s) => s.code === showroomCode)?.name],
+              ].map(([label, value]) => (
+                <div key={label} className="flex justify-between gap-4">
+                  <dt className="shrink-0 text-muted">{label}</dt>
+                  <dd className="min-w-0 break-words text-right font-semibold">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <button type="button" className="btn-secondary" onClick={() => setConfirming(false)} autoFocus>Sửa lại</button>
+              <button type="button" className="btn-primary" onClick={() => void spin()}>Đúng, quay thưởng</button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

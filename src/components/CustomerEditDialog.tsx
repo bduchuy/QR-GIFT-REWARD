@@ -16,7 +16,7 @@ async function authHeaders() {
   return { "Content-Type": "application/json", Authorization: "Bearer " + (data.session?.access_token ?? "") };
 }
 
-/** Hộp thoại sửa showroom hoặc đổi trạng thái nhận quà của một khách. */
+/** Hộp thoại sửa showroom hoặc đánh dấu đã nhận quà cho một khách. */
 export function CustomerEditDialog({ edit, onClose, onSaved }: {
   edit: CustomerEdit;
   onClose: () => void;
@@ -46,7 +46,7 @@ export function CustomerEditDialog({ edit, onClose, onSaved }: {
   async function save() {
     setSaving(true);
     setError("");
-    const change = isStatus ? { redeemed: !customer.redeemed } : { showroomId };
+    const change = isStatus ? { redeemed: true } : { showroomId };
     const response = await fetch("/api/admin/customers", {
       method: "PATCH",
       headers: await authHeaders(),
@@ -70,10 +70,8 @@ export function CustomerEditDialog({ edit, onClose, onSaved }: {
         <p className="mt-3 text-sm leading-6 text-muted"><b>{customer.name}</b> · {customer.phone}</p>
         {isStatus ? (
           <p className="mt-2 text-sm leading-6 text-muted">
-            Chuyển từ <b>{customer.redeemed ? "Đã nhận" : "Chưa nhận"}</b> sang <b>{customer.redeemed ? "Chưa nhận" : "Đã nhận"}</b>.{" "}
-            {customer.redeemed
-              ? "Ngày nhận sẽ bị xoá và mã QR của khách dùng lại được."
-              : "Ngày nhận được ghi là bây giờ và mã QR của khách không dùng lại được."}
+            Chuyển từ <b>Chưa nhận</b> sang <b>Đã nhận</b>. Ngày nhận được ghi là bây giờ và mã QR của khách không dùng lại được.{" "}
+            <b>Không thể chuyển ngược lại.</b>
           </p>
         ) : (
           <div className="mt-4">
