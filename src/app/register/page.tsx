@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { Logo } from "@/components/Logo";
+import { AlertCircle, Gift, Loader2, Lock, MapPin, RefreshCw, ShieldCheck, Sparkles } from "lucide-react";
+import { BrandSeal } from "@/components/Logo";
+import { Modal } from "@/components/Modal";
+import { PageShell } from "@/components/PageShell";
 import { ShowroomSelect } from "@/components/ShowroomSelect";
 import { LuckyWheel, SPIN_DURATION_MS, type WheelGift } from "@/components/LuckyWheel";
 import { FIREWORKS_MS, launchFireworks } from "@/lib/fireworks";
 import { currentShowroomCode, fetchShowrooms, saveShowroomCode, type Showroom } from "@/lib/showroom";
-import { ArrowLeft, Gift, Lock, MapPin, RefreshCw } from "lucide-react";
 
 export default function RegisterPage() {
   const [gifts, setGifts] = useState<WheelGift[]>([]);
@@ -23,7 +24,8 @@ export default function RegisterPage() {
   const [animate, setAnimate] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const [error, setError] = useState("");
+  const [giftError, setGiftError] = useState("");
+  const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(true);
   const wheelRef = useRef<HTMLDivElement>(null);
   const timers = useRef<number[]>([]);
@@ -31,7 +33,7 @@ export default function RegisterPage() {
 
   const loadGifts = useCallback(async () => {
     setLoading(true);
-    setError("");
+    setGiftError("");
     try {
       const response = await fetch("/api/gifts", { cache: "no-store" });
       const data = await response.json();
@@ -39,10 +41,10 @@ export default function RegisterPage() {
       const items: (WheelGift & { remaining: number })[] = Array.isArray(data.gifts) ? data.gifts : [];
       const available = items.filter((item) => item.remaining > 0);
       setGifts(available);
-      if (available.length === 0) setError("Hiện chưa có phần quà nào còn hàng. Vui lòng liên hệ ban tổ chức.");
+      if (available.length === 0) setGiftError("Hiện chưa có phần quà nào còn hàng. Vui lòng liên hệ ban tổ chức.");
     } catch (err) {
       setGifts([]);
-      setError(err instanceof Error ? err.message : "Không thể tải vòng quay. Vui lòng thử lại.");
+      setGiftError(err instanceof Error ? err.message : "Không thể tải vòng quay. Vui lòng thử lại.");
     } finally {
       setLoading(false);
     }
@@ -69,12 +71,14 @@ export default function RegisterPage() {
     setShowroomsLoading(false);
   }, []);
 
-  useEffect(() => { void loadShowrooms(); }, [loadShowrooms]);
+  useEffect(() => {
+    void loadShowrooms();
+  }, [loadShowrooms]);
 
   function chooseShowroom(code: string) {
     setShowroomCode(code);
     saveShowroomCode(code);
-    setError("");
+    setFormError("");
     // Bỏ ?cn không hợp lệ (nếu có) để tải lại trang không ghi đè lựa chọn mới.
     window.history.replaceState(null, "", window.location.pathname);
   }
@@ -103,17 +107,17 @@ export default function RegisterPage() {
   function review(e: React.FormEvent) {
     e.preventDefault();
     if (!showroomCode) {
-      setError("Vui lòng chọn showroom.");
+      setFormError("Vui lòng chọn showroom nhận quà.");
       return;
     }
-    setError("");
+    setFormError("");
     setConfirming(true);
   }
 
   async function spin() {
     setConfirming(false);
     setBusy(true);
-    setError("");
+    setFormError("");
     try {
       const response = await fetch("/api/register", {
         method: "POST",
@@ -125,124 +129,227 @@ export default function RegisterPage() {
       // Giữ busy = true để không gửi lại trong lúc vòng quay đang chạy.
       reveal(data.gifts, data.giftId, data.token);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Có lỗi xảy ra.");
+      setFormError(err instanceof Error ? err.message : "Có lỗi xảy ra.");
       setBusy(false);
     }
   }
 
   const prize = gifts.find((gift) => gift.id === giftId);
+  const lockedShowroomName = showrooms.find((x) => x.code === showroomCode)?.name ?? "Showroom theo mã QR";
+  const showroomsUnavailable = !showroomsLoading && showrooms.length === 0;
+  const canSpin = !busy && !loading && gifts.length > 0 && !showroomsLoading && showrooms.length > 0;
 
   return (
-    <main className="min-h-screen px-4 py-8">
-      <div className="mx-auto max-w-xl">
-        <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-muted">
-          <ArrowLeft size={16} /> Trang chủ
-        </Link>
-        <section className="surface mt-6 p-6 sm:p-9">
-          <Logo className="mx-auto mb-6 block h-18 w-auto max-w-full object-contain" />
-          <p className="eyebrow">Đăng ký tham gia</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">Quay để nhận quà của bạn</h1>
-          <p className="mt-2 text-sm leading-6 text-muted">Điền thông tin rồi bấm “Tiến hành quay thưởng” để quay vòng quay may mắn.</p>
+    <PageShell width="wide" showroomPicker={false} back={{ href: "/", label: "Trang chủ" }}>
+      <section className="reveal mt-4 max-w-3xl sm:mt-6">
+        <span className="eyebrow">Đăng ký tham gia</span>
+        <h1 className="display mt-4 text-4xl sm:text-5xl">Quay để nhận quà của bạn</h1>
+        <p className="mt-4 max-w-2xl text-base leading-7 text-muted">
+          Điền thông tin, kiểm tra lại một lần rồi quay vòng may mắn. Mã QR xác nhận sẽ hiện ngay sau khi quay.
+        </p>
+      </section>
 
-          <div ref={wheelRef} className="mt-8 space-y-4 text-center">
-            {loading ? (
-              <p className="text-sm text-muted">Đang tải vòng quay...</p>
-            ) : gifts.length > 0 ? (
-              <>
+      <div className="mt-8 grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_21.5rem]">
+        <div className="order-2 md:order-1">
+          <div ref={wheelRef} className="surface p-5 text-center sm:p-8">
+            <div className="flex flex-col items-center gap-2">
+              <span className="eyebrow eyebrow-plain">
+                <Sparkles size={14} aria-hidden /> Vòng quay may mắn
+              </span>
+              <h2 className="display text-2xl sm:text-[1.75rem]">Phần quà đang chờ bạn</h2>
+            </div>
+
+            <div className="mt-6" aria-live="polite">
+              {loading ? (
+                <div className="mx-auto w-full max-w-[19rem]">
+                  <div className="aspect-square w-full animate-pulse rounded-full border border-line bg-canvas" />
+                  <p className="mt-5 text-sm text-muted">Đang chuẩn bị vòng quay…</p>
+                </div>
+              ) : gifts.length > 0 ? (
                 <LuckyWheel gifts={gifts} rotation={rotation} animate={animate} />
-                <div aria-live="polite">
-                  {prize && (
-                    <div className="rounded-2xl border border-primary bg-primary-soft p-4">
-                      <Gift className="mx-auto text-primary" size={24} />
-                      <p className="mt-2 text-xs font-semibold uppercase tracking-wider text-muted">Bạn đã quay trúng</p>
-                      <p className="mt-1 text-xl font-semibold text-primary">{prize.name}</p>
-                      <p className="mt-1 text-xs leading-5 text-muted">Đang chuyển đến mã QR của bạn...</p>
-                    </div>
-                  )}
-                </div>
-              </>
-            ) : null}
-          </div>
-
-          <form onSubmit={review} className="mt-8 space-y-5">
-            <div className="text-sm font-bold">
-              <p className="mb-2">Showroom</p>
-              {showroomLocked ? (
-                <div className="flex items-center gap-2.5 rounded-[var(--radius-control)] border border-line bg-primary-soft px-3.5 py-3 text-base">
-                  <MapPin size={18} className="shrink-0 text-primary" />
-                  <span className="min-w-0 flex-1 text-primary">{showrooms.find((x) => x.code === showroomCode)?.name}</span>
-                  <Lock size={16} className="shrink-0 text-subtle" aria-label="Đã cố định theo mã QR" />
-                </div>
               ) : (
-                <ShowroomSelect variant="field" showrooms={showrooms} value={showroomCode} onChange={chooseShowroom}
-                  placeholder={showroomsLoading ? "Đang tải showroom..." : "Chọn showroom"}
-                  disabled={busy || showroomsLoading} />
+                <div className="mx-auto flex max-w-sm flex-col items-center gap-3 rounded-[var(--radius-card)] border border-dashed border-line bg-canvas/60 px-6 py-10">
+                  <span className="icon-tile">
+                    <Gift size={22} aria-hidden />
+                  </span>
+                  <p className="text-sm font-semibold text-ink">Vòng quay chưa sẵn sàng</p>
+                  {giftError && (
+                    <p role="alert" className="alert alert-danger w-full text-left">
+                      <AlertCircle size={16} aria-hidden />
+                      <span className="min-w-0 flex-1">{giftError}</span>
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void loadGifts()}
+                    className="btn-secondary btn-sm"
+                  >
+                    <RefreshCw size={14} aria-hidden /> Tải lại vòng quay
+                  </button>
+                </div>
               )}
             </div>
-            {!showroomsLoading && showrooms.length === 0 && (
-              <p className="alert alert-danger">
-                Không tải được danh sách showroom.{" "}
-                <button type="button" className="font-semibold underline" onClick={() => void loadShowrooms()}>Thử lại</button>
-              </p>
-            )}
-            <label className="block text-sm font-bold">
-              Họ và tên
-              <input className="field mt-2" value={name} onChange={(e) => setName(e.target.value)}
-                disabled={busy}
-                placeholder="Nguyễn Văn A" required minLength={2} maxLength={100} />
-            </label>
-            <label className="block text-sm font-bold">
-              Số điện thoại
-              <input className="field mt-2" value={phone} onChange={(e) => setPhone(e.target.value)}
-                disabled={busy}
-                placeholder="09xxxxxxxx" inputMode="tel" autoComplete="tel" required pattern="(0|\+84|84|0084)[0-9\s.()-]{8,15}" title="Nhập số Việt Nam, có thể dùng +84, khoảng trắng, dấu chấm hoặc dấu gạch ngang." />
-            </label>
 
-            {error && (
-              <div role="alert" className="alert alert-danger">
-                <p>{error}</p>
-                {!loading && gifts.length === 0 && (
-                  <button type="button" onClick={() => void loadGifts()}
-                    className="mt-2 inline-flex items-center gap-2 font-semibold underline underline-offset-2">
-                    <RefreshCw size={14} /> Tải lại vòng quay
-                  </button>
-                )}
+            {prize && (
+              <div className="mx-auto mt-6 max-w-sm rounded-[var(--radius-card)] border border-primary-line bg-primary-soft p-4">
+                <Gift className="mx-auto text-primary" size={24} aria-hidden />
+                <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Bạn đã quay trúng</p>
+                <p className="display mt-1 text-2xl text-primary">{prize.name}</p>
+                <p className="mt-1 text-[13px] leading-5 text-muted">Đang chuyển đến mã QR của bạn…</p>
               </div>
             )}
-            <button disabled={busy || loading || gifts.length === 0 || showrooms.length === 0} className="btn-primary w-full">
-              {busy ? "Đang quay..." : "Tiến hành quay thưởng"}
-            </button>
-            <p className="text-center text-xs text-subtle">Mỗi số điện thoại chỉ được đăng ký một lần.</p>
-          </form>
-        </section>
-      </div>
 
-      {confirming && (
-        <div role="dialog" aria-modal="true" aria-labelledby="confirm-title"
-          onKeyDown={(e) => { if (e.key === "Escape") setConfirming(false); }}
-          className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/50 p-4">
-          <div className="surface w-full max-w-md p-6">
-            <h2 id="confirm-title" className="text-lg font-bold">Thông tin đã chính xác chưa?</h2>
-            <p className="mt-2 text-sm leading-6 text-muted">Vui lòng kiểm tra lại trước khi quay. Mỗi số điện thoại chỉ được đăng ký một lần.</p>
-            <dl className="mt-4 space-y-2 rounded-2xl bg-canvas p-4 text-sm">
-              {[
-                ["Họ và tên", name.trim()],
-                ["Số điện thoại", phone.trim()],
-                ["Showroom", showrooms.find((s) => s.code === showroomCode)?.name],
-              ].map(([label, value]) => (
-                <div key={label} className="flex justify-between gap-4">
-                  <dt className="shrink-0 text-muted">{label}</dt>
-                  <dd className="min-w-0 break-words text-right font-semibold">{value}</dd>
-                </div>
-              ))}
-            </dl>
-            <div className="mt-5 flex flex-wrap justify-end gap-2">
-              <button type="button" className="btn-secondary" onClick={() => setConfirming(false)} autoFocus>Sửa lại</button>
-              <button type="button" className="btn-primary" onClick={() => void spin()}>Đúng, quay thưởng</button>
-            </div>
+            {!prize && !loading && gifts.length > 0 && (
+              <p className="mx-auto mt-5 max-w-sm text-[13px] leading-5 text-muted">
+                Kết quả quay sẽ được ghi nhận ngay khi bạn bấm “Đúng, quay thưởng”.
+              </p>
+            )}
           </div>
         </div>
-      )}
-    </main>
+
+        <form onSubmit={review} className="surface order-1 p-6 md:order-2 md:sticky md:top-6">
+          <div className="flex items-center gap-3">
+            <BrandSeal size={40} />
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Thông tin nhận quà</p>
+              <h2 className="text-lg font-bold leading-tight">Thông tin của bạn</h2>
+            </div>
+          </div>
+
+          <div className="mt-6 space-y-5">
+            <div>
+              <span className="field-label mb-2">Showroom nhận quà</span>
+              {showroomLocked ? (
+                <div className="flex items-center gap-2.5 rounded-[var(--radius-control)] border border-primary-line bg-primary-soft px-3.5 py-3">
+                  <MapPin size={18} className="shrink-0 text-primary" aria-hidden />
+                  <span className="min-w-0 flex-1 text-base font-medium text-ink">{lockedShowroomName}</span>
+                  <Lock size={15} className="shrink-0 text-muted" aria-hidden />
+                  <span className="sr-only">Showroom được cố định theo mã QR</span>
+                </div>
+              ) : (
+                <ShowroomSelect
+                  variant="field"
+                  showrooms={showrooms}
+                  value={showroomCode}
+                  onChange={chooseShowroom}
+                  placeholder={showroomsLoading ? "Đang tải showroom…" : "Chọn showroom"}
+                  disabled={busy || showroomsLoading}
+                />
+              )}
+              {showroomLocked && (
+                <p className="field-hint mt-2">Showroom được chọn sẵn theo mã QR bạn vừa quét.</p>
+              )}
+              {showroomsUnavailable && (
+                <div role="alert" className="alert alert-danger mt-3">
+                  <AlertCircle size={16} aria-hidden />
+                  <span className="min-w-0 flex-1">
+                    Không tải được danh sách showroom.{" "}
+                    <button
+                      type="button"
+                      className="font-semibold underline underline-offset-2"
+                      onClick={() => void loadShowrooms()}
+                    >
+                      Thử lại
+                    </button>
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <label className="block">
+              <span className="field-label mb-2">Họ và tên</span>
+              <input
+                className="field"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                disabled={busy}
+                placeholder="Ví dụ: Nguyễn Văn A"
+                autoComplete="name"
+                required
+                minLength={2}
+                maxLength={100}
+              />
+            </label>
+
+            <label className="block">
+              <span className="field-label mb-2">Số điện thoại</span>
+              <input
+                className="field"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                disabled={busy}
+                placeholder="09xx xxx xxx"
+                inputMode="tel"
+                autoComplete="tel"
+                required
+                pattern="(0|\+84|84|0084)[0-9\s.()-]{8,15}"
+                title="Nhập số Việt Nam, có thể dùng +84, khoảng trắng, dấu chấm hoặc dấu gạch ngang."
+                aria-describedby="phone-hint"
+              />
+              <span id="phone-hint" className="field-hint mt-2 block">
+                Dùng để tra cứu mã QR về sau. Mỗi số điện thoại chỉ đăng ký một lần.
+              </span>
+            </label>
+          </div>
+
+          {formError && (
+            <p role="alert" className="alert alert-danger mt-5">
+              <AlertCircle size={16} aria-hidden />
+              <span className="min-w-0 flex-1">{formError}</span>
+            </p>
+          )}
+
+          <button type="submit" disabled={!canSpin} className="btn-primary btn-lg mt-6 w-full">
+            {busy ? (
+              <>
+                <Loader2 size={18} className="animate-spin" aria-hidden /> Đang quay...
+              </>
+            ) : (
+              "Tiến hành quay thưởng"
+            )}
+          </button>
+          <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[13px] text-muted">
+            <ShieldCheck size={14} className="text-accent" aria-hidden />
+            Thông tin chỉ dùng để xác nhận phần quà.
+          </p>
+        </form>
+      </div>
+
+      <Modal
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        titleId="confirm-title"
+        describedById="confirm-desc"
+        size="sm"
+      >
+        <span className="eyebrow eyebrow-plain">Xác nhận thông tin</span>
+        <h2 id="confirm-title" className="pr-8 mt-2 text-xl font-bold">
+          Thông tin đã chính xác chưa?
+        </h2>
+        <p id="confirm-desc" className="mt-2 text-sm leading-6 text-muted">
+          Vui lòng kiểm tra lại trước khi quay. Mỗi số điện thoại chỉ được đăng ký một lần.
+        </p>
+        <dl className="mt-5 divide-y divide-dashed divide-line rounded-[var(--radius-control)] border border-line bg-canvas/70 px-4 text-sm">
+          {[
+            ["Họ và tên", name.trim()],
+            ["Số điện thoại", phone.trim()],
+            ["Showroom", lockedShowroomName],
+          ].map(([label, value]) => (
+            <div key={label} className="flex justify-between gap-4 py-3">
+              <dt className="shrink-0 text-muted">{label}</dt>
+              <dd className="min-w-0 break-words text-right font-semibold text-ink">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button type="button" className="btn-secondary" onClick={() => setConfirming(false)} data-autofocus>
+            Sửa lại
+          </button>
+          <button type="button" className="btn-primary" onClick={() => void spin()}>
+            Đúng, quay thưởng
+          </button>
+        </div>
+      </Modal>
+    </PageShell>
   );
 }
