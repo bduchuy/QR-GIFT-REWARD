@@ -16,32 +16,22 @@ export function RowActions({ label, actions }: { label: string; actions: RowActi
 
   useEffect(() => {
     if (!open) return;
-    const close = (refocus = false) => {
-      setPos(null);
-      if (refocus) button.current?.focus();
-    };
+    const close = () => setPos(null);
     const outside = (e: Event) => {
       const target = e.target as Node;
       if (!menu.current?.contains(target) && !button.current?.contains(target)) close();
     };
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close(true);
-    };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", key);
     window.addEventListener("scroll", outside, true);
-    window.addEventListener("resize", () => close());
+    window.addEventListener("resize", close);
     return () => {
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("keydown", key);
       window.removeEventListener("scroll", outside, true);
-      window.removeEventListener("resize", () => close());
+      window.removeEventListener("resize", close);
     };
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    menu.current?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
   }, [open]);
 
   function toggle() {
@@ -55,43 +45,15 @@ export function RowActions({ label, actions }: { label: string; actions: RowActi
 
   return (
     <>
-      <button
-        ref={button}
-        type="button"
-        onClick={toggle}
-        aria-expanded={open}
-        aria-haspopup="menu"
-        aria-label={label}
-        title="Thao tác"
-        className={
-          "grid h-9 w-9 place-items-center rounded-full transition-colors " +
-          (open ? "bg-primary-soft text-primary" : "text-muted hover:bg-canvas hover:text-ink")
-        }
-      >
-        <CircleEllipsis size={21} aria-hidden />
+      <button ref={button} type="button" onClick={toggle} aria-expanded={open} aria-label={label} title="Thao tác"
+        className={"rounded-full p-1.5 " + (open ? "bg-primary-soft text-primary" : "text-muted hover:bg-canvas hover:text-ink")}>
+        <CircleEllipsis size={22} aria-hidden />
       </button>
       {pos && (
-        <div
-          ref={menu}
-          role="menu"
-          aria-label={label}
-          style={{ ...pos, width: WIDTH }}
-          className="surface fade-in fixed z-40 p-1.5 text-sm shadow-[var(--shadow-lift)]"
-        >
+        <div ref={menu} style={{ ...pos, width: WIDTH }} className="surface fixed z-40 p-1 text-sm">
           {actions.map(({ label: text, icon: Icon, onSelect, danger }) => (
-            <button
-              key={text}
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setPos(null);
-                onSelect();
-              }}
-              className={
-                "flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left font-medium transition-colors hover:bg-canvas " +
-                (danger ? "text-danger" : "text-ink")
-              }
-            >
+            <button key={text} type="button" onClick={() => { setPos(null); onSelect(); }}
+              className={"flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left font-medium hover:bg-canvas " + (danger ? "text-danger" : "text-ink")}>
               <Icon size={16} className="shrink-0" aria-hidden />
               {text}
             </button>

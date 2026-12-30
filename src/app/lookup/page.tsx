@@ -2,9 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowRight, Loader2, Search } from "lucide-react";
-import { BrandSeal } from "@/components/Logo";
-import { PageShell } from "@/components/PageShell";
+import { ArrowLeft, Search } from "lucide-react";
+import { Logo } from "@/components/Logo";
 
 export default function LookupPage() {
   const [phone, setPhone] = useState("");
@@ -31,56 +30,31 @@ export default function LookupPage() {
   }
 
   return (
-    <PageShell width="narrow" back={{ href: "/", label: "Trang chủ" }}>
-      <section className="surface reveal mt-5 p-6 sm:p-9">
-        <div className="flex items-center gap-3">
-          <BrandSeal size={48} />
-          <div className="min-w-0">
-            <p className="eyebrow eyebrow-plain">Tra cứu mã QR</p>
-            <h1 className="display mt-1 text-3xl sm:text-[2.3rem]">Tìm lại mã QR của bạn</h1>
-          </div>
-        </div>
-        <p className="mt-5 text-[15px] leading-7 text-muted">
-          Nhập số điện thoại đã đăng ký để xem lại mã QR nhận quà. Hãy lưu lại màn hình mã QR để xuất trình tại showroom.
-        </p>
-
-        <form onSubmit={submit} className="mt-7 space-y-5">
-          <label className="block">
-            <span className="field-label mb-2">Số điện thoại</span>
-            <input
-              className="field"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="09xx xxx xxx"
-              inputMode="tel"
-              autoComplete="tel"
-              autoFocus
-              required
-              aria-describedby="lookup-hint"
-            />
-            <span id="lookup-hint" className="field-hint mt-2 block">
-              Dùng đúng số điện thoại bạn đã đăng ký nhận quà.
-            </span>
-          </label>
-          {error && (
-            <p role="alert" className="alert alert-danger">
-              <AlertCircle size={16} aria-hidden />
-              <span>{error}</span>
-            </p>
-          )}
-          <button className="btn-primary btn-lg w-full" disabled={busy || !phone.trim()}>
-            {busy ? <Loader2 size={18} className="animate-spin" aria-hidden /> : <Search size={17} aria-hidden />}
-            {busy ? "Đang tra cứu..." : "Tra cứu mã QR"}
-          </button>
-        </form>
-
-        <div className="voucher-rule mt-8 pt-6 text-center text-sm text-muted">
-          Chưa đăng ký nhận quà?{" "}
-          <Link href="/register" className="link">
-            Đăng ký ngay <ArrowRight size={14} aria-hidden />
-          </Link>
-        </div>
-      </section>
-    </PageShell>
+    <main className="min-h-screen px-4 py-8">
+      <div className="mx-auto max-w-md">
+        <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-muted">
+          <ArrowLeft size={16} /> Trang chủ
+        </Link>
+        <section className="surface mt-6 p-6 sm:p-9">
+          <Logo className="mx-auto mb-6 block h-9 w-auto" />
+          <p className="eyebrow">Tra cứu mã QR</p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight">Tìm lại mã QR của bạn</h1>
+          <p className="mt-2 text-sm leading-6 text-muted">
+            Nhập số điện thoại đã đăng ký để xem lại mã QR nhận quà.
+          </p>
+          <form onSubmit={submit} className="mt-7 space-y-4">
+            <label className="block text-sm font-bold">
+              Số điện thoại
+              <input className="field mt-2" value={phone} onChange={(e) => setPhone(e.target.value)}
+                placeholder="09xxxxxxxx" inputMode="tel" autoComplete="tel" required />
+            </label>
+            {error && <p role="alert" className="alert alert-danger">{error}</p>}
+            <button className="btn-primary w-full" disabled={busy || !phone.trim()}>
+              <Search size={17} /> {busy ? "Đang tra cứu..." : "Tra cứu mã QR"}
+            </button>
+          </form>
+        </section>
+      </div>
+    </main>
   );
 }
